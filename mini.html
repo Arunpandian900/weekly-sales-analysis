@@ -1,0 +1,317 @@
+Final <!DOCTYPE html>
+<html>
+<head>
+<title>Weekly Sales Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:Arial;background:#eef2f7;margin:0;}
+.header{background:#111827;color:white;text-align:center;padding:20px;font-size:24px;}
+.container{width:1000px;margin:30px auto;background:white;padding:25px;border-radius:10px;box-shadow:0 5px 15px rgba(0,0,0,0.2);}
+.input-section{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;}
+select,input{padding:10px;border-radius:5px;border:1px solid #ccc;flex:1;}
+button{padding:10px 20px;background:#2563eb;border:none;color:white;border-radius:5px;cursor:pointer;}
+table{width:100%;border-collapse:collapse;margin-top:20px;}
+th{background:#2563eb;color:white;padding:10px;}
+td{padding:10px;border-bottom:1px solid #ddd;text-align:center;}
+.analytics{margin-top:20px;background:#f3f4f6;padding:15px;border-radius:8px;}
+</style>
+</head>
+
+<body>
+
+<div class="header">Weekly Sales Dashboard</div>
+
+<div class="container">
+
+<div class="input-section">
+
+<select id="category" onchange="loadModels()">
+<option value="">Select Category</option>
+<option value="Mobile">Mobile</option>
+<option value="Laptop">Laptop</option>
+<option value="PC">PC</option>
+<option value="Monitor">Monitor</option>
+<option value="Earbuds">Earbuds</option>
+<option value="Smartwatch">Smartwatch</option>
+</select>
+
+<select id="model" onchange="fillPrice()">
+<option>Select Model</option>
+</select>
+
+<input type="number" id="cost" placeholder="Cost Price" readonly>
+<input type="number" id="price" placeholder="Selling Price" readonly>
+<input type="number" id="units" placeholder="Units Sold">
+
+<button onclick="addProduct()">Add Product</button>
+
+</div>
+
+<table id="salesTable">
+<tr>
+<th>Category</th>
+<th>Model</th>
+<th>Units</th>
+<th>Cost Price</th>
+<th>Selling Price</th>
+<th>Revenue</th>
+<th>Profit</th>
+<th>Contribution %</th>
+</tr>
+</table>
+
+<div class="analytics">
+<h3>Weekly Insights</h3>
+<p id="topProduct"></p>
+<p id="totalRevenue"></p>
+<p id="totalProfit"></p>
+</div>
+
+<canvas id="salesChart"></canvas>
+
+</div>
+
+<script>
+
+let inventory={
+
+Mobile:{
+"iPhone 17 Pro Max":{cp:148500,sp:159900},
+"Samsung Galaxy S26 Ultra":{cp:121000,sp:129999},
+"iPhone 17":{cp:74500,sp:79900},
+"OnePlus 15R":{cp:41800,sp:44999},
+"Nothing Phone 4":{cp:39500,sp:42999},
+"Samsung Galaxy A36":{cp:30800,sp:32999},
+"OnePlus Nord CE5":{cp:23400,sp:24999},
+"Vivo T4 Pro":{cp:16600,sp:17999},
+"Redmi Note 15":{cp:15800,sp:16999},
+"Samsung Galaxy M17":{cp:13900,sp:14999},
+"Realme GT 7":{cp:34500,sp:36999},
+"Motorola Edge 60":{cp:39800,sp:42999},
+"iQOO Neo 10":{cp:35500,sp:38999},
+"Samsung Galaxy F55":{cp:25800,sp:27999},
+"Redmi 13 5G":{cp:12800,sp:13999}
+},
+
+Laptop:{
+"MacBook Air M4":{cp:92000,sp:99900},
+"ASUS ROG Zephyrus":{cp:126000,sp:135000},
+"HP Victus 15":{cp:61000,sp:64990},
+"Acer Aspire 14 AI":{cp:49500,sp:52999},
+"Lenovo IdeaPad Slim 3":{cp:36200,sp:38990},
+"Dell Inspiron 14":{cp:45000,sp:48000},
+"HP Laptop 15s":{cp:30400,sp:32490},
+"Acer Aspire 3":{cp:25200,sp:26990},
+"ASUS TUF F15":{cp:72000,sp:76990},
+"Lenovo LOQ 15":{cp:78500,sp:82999},
+"MSI Katana 15":{cp:84500,sp:89999},
+"Dell XPS 13":{cp:112000,sp:119999},
+"HP Envy x360":{cp:86500,sp:92999},
+"Acer Nitro 5":{cp:69500,sp:73999},
+"Samsung Galaxy Book 4":{cp:75500,sp:79999}
+},
+
+PC:{
+"Apple iMac M4":{cp:126000,sp:134900},
+"HP Omen 35L":{cp:144000,sp:155000},
+"Dell Vostro Tower":{cp:34200,sp:36500},
+"Lenovo LOQ Tower":{cp:56200,sp:59990},
+"ASUS ROG Strix Tower":{cp:132000,sp:145000},
+"HP Pavilion Gaming":{cp:64000,sp:68999},
+"Dell Alienware Aurora":{cp:168000,sp:179999},
+"Lenovo Legion Tower":{cp:98500,sp:104999},
+"MSI Infinite RS":{cp:148000,sp:159999},
+"Acer Predator Orion":{cp:132500,sp:142999},
+"Apple Mac Mini M4":{cp:55800,sp:59900},
+"HP ProDesk 400":{cp:37200,sp:39999},
+"Dell OptiPlex 7010":{cp:42000,sp:44999},
+"ASUS ExpertCenter":{cp:39500,sp:42999},
+"Lenovo ThinkCentre":{cp:43500,sp:46999}
+},
+
+Monitor:{
+"Alienware AW2725":{cp:64500,sp:72999},
+"Samsung Odyssey G5":{cp:17200,sp:19500},
+"Acer Nitro VG271U":{cp:15100,sp:16999},
+"BenQ GW2490":{cp:7300,sp:8499},
+"Samsung Essential S3":{cp:6500,sp:7490},
+"LG 24MR400":{cp:6400,sp:7299},
+"LG UltraGear 27":{cp:25500,sp:27999},
+"ASUS TUF VG27":{cp:22200,sp:24999},
+"Dell S2425H":{cp:15800,sp:17999},
+"Samsung Smart Monitor M7":{cp:28500,sp:30999},
+"Acer KA242Y":{cp:8800,sp:9999},
+"ViewSonic VX2718":{cp:16500,sp:18999},
+"MSI Optix G241":{cp:14800,sp:16999},
+"BenQ MOBIUZ EX2710":{cp:29800,sp:32999},
+"HP X27":{cp:13800,sp:15999}
+},
+
+Earbuds:{
+"AirPods Pro 3":{cp:21000,sp:24900},
+"Sony WF-1000XM6":{cp:21200,sp:24990},
+"Samsung Buds 3 Pro":{cp:12800,sp:14999},
+"OnePlus Buds Pro 3":{cp:8400,sp:9999},
+"Realme Buds Air 6 Pro":{cp:3600,sp:4499},
+"Boat Airdopes 161":{cp:950,sp:1299},
+"Noise Buds VS104":{cp:1150,sp:1499},
+"Realme Buds T300":{cp:1950,sp:2499},
+"JBL Wave Buds":{cp:4200,sp:4999},
+"Oppo Enco Air3":{cp:2850,sp:3499},
+"Nothing Ear A":{cp:5400,sp:6299},
+"Skullcandy Dime 3":{cp:3100,sp:3799}
+},
+
+Smartwatch:{
+"Apple Watch Ultra 3":{cp:82500,sp:89900},
+"Samsung Watch Ultra 2":{cp:54500,sp:59999},
+"Apple Watch Series 11":{cp:40800,sp:44900},
+"Samsung Galaxy Watch 8":{cp:26500,sp:29999},
+"OnePlus Watch 3":{cp:17800,sp:19999},
+"Noise ColorFit Pro 5":{cp:3900,sp:4999},
+"Boat Lunar Atlas":{cp:1450,sp:1999},
+"FireBoltt Ninja":{cp:850,sp:1199},
+"Realme Watch S2":{cp:5400,sp:6499},
+"Amazfit GTR Mini":{cp:8800,sp:9999},
+"Fitbit Versa 5":{cp:16800,sp:18999},
+"NoiseFit Halo":{cp:3200,sp:3999}
+}
+
+};
+
+let sales=[];
+let chart;
+
+function loadModels(){
+let category=document.getElementById("category").value;
+let modelSelect=document.getElementById("model");
+modelSelect.innerHTML="";
+let models=Object.keys(inventory[category]);
+models.forEach(function(m){
+let option=document.createElement("option");
+option.text=m;
+option.value=m;
+modelSelect.add(option);
+});
+}
+
+function fillPrice(){
+let category=document.getElementById("category").value;
+let model=document.getElementById("model").value;
+let cp=inventory[category][model].cp;
+let sp=inventory[category][model].sp;
+document.getElementById("cost").value=cp;
+document.getElementById("price").value=sp;
+}
+
+function addProduct(){
+
+let category=document.getElementById("category").value;
+let model=document.getElementById("model").value;
+let units=parseInt(document.getElementById("units").value);
+
+let cp=inventory[category][model].cp;
+let sp=inventory[category][model].sp;
+
+let revenue=sp*units;
+let profit=(sp-cp)*units;
+
+sales.push({category,model,units,cp,sp,revenue,profit});
+
+updateTable();
+analyze();
+updateChart();
+}
+
+function updateTable(){
+
+let table=document.getElementById("salesTable");
+
+table.innerHTML=`<tr>
+<th>Category</th>
+<th>Model</th>
+<th>Units</th>
+<th>Cost Price</th>
+<th>Selling Price</th>
+<th>Revenue</th>
+<th>Profit</th>
+<th>Contribution %</th>
+</tr>`;
+
+let totalProfit=sales.reduce((sum,s)=>sum+s.profit,0);
+
+sales.forEach(function(s){
+
+let percent=((s.profit/totalProfit)*100).toFixed(2);
+
+let row=table.insertRow();
+
+row.insertCell(0).innerHTML=s.category;
+row.insertCell(1).innerHTML=s.model;
+row.insertCell(2).innerHTML=s.units;
+row.insertCell(3).innerHTML="₹"+s.cp;
+row.insertCell(4).innerHTML="₹"+s.sp;
+row.insertCell(5).innerHTML="₹"+s.revenue;
+row.insertCell(6).innerHTML="₹"+s.profit;
+row.insertCell(7).innerHTML=percent+"%";
+
+});
+
+}
+
+function analyze(){
+
+let max=0;
+let best="";
+let revenue=0;
+let profit=0;
+
+sales.forEach(function(s){
+revenue+=s.revenue;
+profit+=s.profit;
+if(s.units>max){
+max=s.units;
+best=s.model;
+}
+});
+
+document.getElementById("topProduct").innerHTML="Top Selling Model: "+best;
+document.getElementById("totalRevenue").innerHTML="Total Revenue: ₹"+revenue;
+document.getElementById("totalProfit").innerHTML="Total Profit: ₹"+profit;
+
+}
+
+function updateChart(){
+
+let totals={};
+
+sales.forEach(function(s){
+if(!totals[s.category]) totals[s.category]=0;
+totals[s.category]+=s.units;
+});
+
+let labels=Object.keys(totals);
+let values=Object.values(totals);
+
+if(chart) chart.destroy();
+
+let ctx=document.getElementById("salesChart");
+
+chart=new Chart(ctx,{
+type:"bar",
+data:{
+labels:labels,
+datasets:[{
+label:"Sales by Category",
+data:values
+}]
+}
+});
+
+}
+
+</script>
+
+</body>
+</html>
